@@ -1,0 +1,172 @@
+
+package com.placement.controller;
+
+import com.placement.model.Application;
+import com.placement.model.Student;
+import com.placement.repository.ApplicationRepository;
+import com.placement.repository.JobRepository;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api/applications")
+public class ApplicationController {
+
+    private final ApplicationRepository apps;
+    private final JobRepository jobs;
+
+    private static final Set<String> VALID_STATUSES = Set.of(
+        "Applied", "Under Review", "Shortlisted", "Rejected", "Selected"
+    );
+
+    public ApplicationController(
+            ApplicationRepository apps,
+            JobRepository jobs) {
+        this.apps = apps;
+        this.jobs = jobs;
+    }
+
+    public record ApplyRequest(
+        Long jobId,
+        Long studentId,
+        String applicantName,
+        String applicantEmail,
+        String applicantPhone,
+        String applicantSkills,
+        String resumeLink,
+        String coverLetter
+    ) {}
+
+    private Student currentStudent(Authentication authentication) {
+        if (authentication == null
+                || !(authentication.getPrincipal() instanceof Student student)) {
+            return null;
+        }
+        return student;
+    }
+
+    @GetMapping
+    public ResponseEntity<?> list(Authentication authentication) {
+        Student student = currentStudent(authentication);
+
+        if (student == null || !"STUDENT".equals(student.getRole())) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
+
+        return ResponseEntity.ok(
+            apps.findByStudentIdOrderByAppliedDateDescIdDesc(student.getId())
+        );
+    }
+
+    @PostMapping
+    public ResponseEntity<?> apply(
+            @RequestBody ApplyRequest r,
+            Authentication authentication) {
+
+        Student student = currentStudent(authentication);
+
+        if (student == null || !"STUDENT".equals(student.getRole())) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
+
+        if (r.jobId() == null) {
+            return ResponseEntity.badRequest()
+                .body(Map.of("error", "Job ID is required"));
+        }
+
+        var job = jobs.findById(r.jobId()).orElse(null);
+
+        if (job == null) {
+            return ResponseEntity.badRequest()
+                .body(Map.of("error", "Job not found"));
+        }
+
+        if (apps.existsByStudentIdAndJobId(student.getId(), r.jobId())) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(Map.of("error", "Already applied"));
+        }
+
+        var a = new Application();
+        a.setJob(job);
+        a.setStudentId(student.getId());
+        a.setApplicantName(student.getName());
+        a.setApplicantEmail(student.getEmail());
+        a.setApplicantPhone(student.getPhone());
+        a.setApplicantSkills(student.getSkills());
+        a.setResumeLink(r.resumeLink());
+        a.setCoverLetter(r.coverLetter());
+        a.setStatus("Applied");
+        a.setAppliedDate(LocalDate.now());
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(apps.save(a));
+    }
+
+    @PatchMapping("/{id}/status")
+    public ResponseEntity<?> status(
+            @PathVariable Long id,
+            @RequestBody Map<String, String> body,
+            Authentication authentication) {
+
+        Student recruiter = currentStudent(authentication);
+
+        if (recruiter == null || !"RECRUITER".equals(recruiter.getRole())) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
+
+        String newStatus = body.get("status");
+
+        if (newStatus == null || !VALID_STATUSES.contains(newStatus)) {
+            return ResponseEntity.badRequest()
+                .body(Map.of("error", "Invalid application status"));
+        }
+
+        var application = apps.findById(id).orElse(null);
+
+        if (application == null) {
+            return ResponseEntity.notFound().build();
+        }
+
+        if (application.getJob().getRecruiterId() == null
+                || !application.getJob().getRecruiterId().equals(recruiter.getId())) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
+
+        application.setStatus(newStatus);
+
+        return ResponseEntity.ok(apps.save(application));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<?> withdraw(
+            @PathVariable Long id,
+            Authentication authentication) {
+
+        Student student = currentStudent(authentication);
+
+        if (student == null || !"STUDENT".equals(student.getRole())) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
+
+        var application = apps.findById(id).orElse(null);
+
+        if (application == null) {
+            return ResponseEntity.notFound().build();
+        }
+
+        if (!student.getId().equals(application.getStudentId())) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
+
+        apps.delete(application);
+
+        return ResponseEntity.noContent().build();
+    }
+}

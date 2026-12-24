@@ -1,0 +1,19 @@
+node_modules/
+dist/
+target/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Build and dependency folders
+node_modules/
+dist/
+target/
+
+# Mac system files
+.DS_Store
+
+# Editor settings
+.vscode/
