@@ -1,19 +1,24 @@
-# PlacementHub
+# Jobora
 
 ```
 placement-hub/
-├── client/   React + Vite  → http://localhost:5173
+├── client/   React + Vite  → http://localhost:5174
 ├── server/   Spring Boot   → http://localhost:8080/api
 └── docker-compose.yml      MySQL with schema + sample data
 ```
 
 ## Run it
 1. **Database** – `docker compose up -d` (or run `schema.sql` then `sample-data.sql` in MySQL yourself).
-2. **Server** – `cd server && mvn spring-boot:run` (edit DB password in `src/main/resources/application.properties`).
-3. **Client** – `cd client && npm install && npm run dev`, then open http://localhost:5173
+2. **Server** – `cd server && mvn spring-boot:run` (set the `DB_PASSWORD` environment variable first).
+3. **Client** – `cd client && npm install && npm run dev`, then open http://localhost:5174
 
 Demo login: `anushka@example.com` / `anushka123`.
-If the server is off, the client shows sample jobs and the demo login still works.
+If the server is off, the client shows sample jobs only; login needs the server.
+
+**Recruiter account:** register normally, then run
+`UPDATE students SET role='RECRUITER' WHERE email='you@example.com';` and log in again.
+
+**Existing database:** if `students.role` or `jobs.recruiter_id` are missing, add them with `ALTER TABLE`. Running `schema.sql` again deletes all data.
 
 ## API
 | Method | Path | Purpose |

@@ -51,7 +51,10 @@ public class AuthController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
 
-        return ResponseEntity.ok(authentication.getPrincipal());
+        Long id = ((Student) authentication.getPrincipal()).getId();
+        return students.findById(id)
+                .<ResponseEntity<?>>map(ResponseEntity::ok)
+                .orElse(ResponseEntity.status(HttpStatus.UNAUTHORIZED).build());
     }
     @PostMapping("/login")
     public ResponseEntity<?> login(
@@ -102,6 +105,8 @@ public class AuthController {
         context.setAuthentication(authentication);
         SecurityContextHolder.setContext(context);
 
+        request.getSession();
+        request.changeSessionId();
         securityContextRepository.saveContext(context, request, response);
 
         return ResponseEntity.ok(student);
@@ -126,11 +131,14 @@ public class AuthController {
     @PostMapping("/register")
     public ResponseEntity<?> register(@RequestBody Student student) {
 
-        if (student.getEmail() == null || student.getPassword() == null
+        if (student.getName() == null || student.getName().isBlank()
+                || student.getEmail() == null || student.getPassword() == null
                 || student.getPassword().length() < 6) {
             return ResponseEntity.badRequest()
-                    .body(Map.of("error", "Valid email and password of at least 6 characters are required"));
+                    .body(Map.of("error", "Name, valid email and password of at least 6 characters are required"));
         }
+
+        student.setEmail(student.getEmail().trim());
 
         if (students.findByEmailIgnoreCase(student.getEmail()).isPresent()) {
             return ResponseEntity.status(HttpStatus.CONFLICT)

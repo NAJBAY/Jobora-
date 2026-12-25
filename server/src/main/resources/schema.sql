@@ -21,7 +21,8 @@ CREATE TABLE students (
     college VARCHAR(150),
     degree VARCHAR(100),
     graduation_year VARCHAR(10),
-    skills VARCHAR(255)
+    skills VARCHAR(255),
+    role VARCHAR(20) NOT NULL DEFAULT 'STUDENT'
 );
 
 -- ----------------------------
@@ -36,7 +37,9 @@ CREATE TABLE jobs (
     experience VARCHAR(50),
     skills VARCHAR(255),
     description TEXT,
-    posted_date DATE
+    posted_date DATE,
+    recruiter_id INT NULL,
+    CONSTRAINT fk_jobs_recruiter FOREIGN KEY (recruiter_id) REFERENCES students(id) ON DELETE SET NULL
 );
 
 -- ----------------------------

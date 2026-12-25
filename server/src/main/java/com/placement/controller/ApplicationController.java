@@ -22,6 +22,7 @@ public class ApplicationController {
 
     private final ApplicationRepository apps;
     private final JobRepository jobs;
+    private final com.placement.repository.StudentRepository students;
 
     private static final Set<String> VALID_STATUSES = Set.of(
         "Applied", "Under Review", "Shortlisted", "Rejected", "Selected"
@@ -29,7 +30,9 @@ public class ApplicationController {
 
     public ApplicationController(
             ApplicationRepository apps,
-            JobRepository jobs) {
+            JobRepository jobs,
+            com.placement.repository.StudentRepository students) {
+        this.students = students;
         this.apps = apps;
         this.jobs = jobs;
     }
@@ -53,12 +56,23 @@ public class ApplicationController {
         return student;
     }
 
+    // Use what was typed in the form; fall back to the saved profile.
+    private static String pick(String typed, String saved) {
+        return typed == null || typed.isBlank() ? saved : typed.trim();
+    }
+
     @GetMapping
     public ResponseEntity<?> list(Authentication authentication) {
         Student student = currentStudent(authentication);
 
-        if (student == null || !"STUDENT".equals(student.getRole())) {
+        if (student == null) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
+
+        if ("RECRUITER".equals(student.getRole())) {
+            return ResponseEntity.ok(
+                apps.findByJob_RecruiterIdOrderByAppliedDateDescIdDesc(student.getId())
+            );
         }
 
         return ResponseEntity.ok(
@@ -94,13 +108,15 @@ public class ApplicationController {
                 .body(Map.of("error", "Already applied"));
         }
 
+        student = students.findById(student.getId()).orElse(student);
+
         var a = new Application();
         a.setJob(job);
         a.setStudentId(student.getId());
-        a.setApplicantName(student.getName());
-        a.setApplicantEmail(student.getEmail());
-        a.setApplicantPhone(student.getPhone());
-        a.setApplicantSkills(student.getSkills());
+        a.setApplicantName(pick(r.applicantName(), student.getName()));
+        a.setApplicantEmail(pick(r.applicantEmail(), student.getEmail()));
+        a.setApplicantPhone(pick(r.applicantPhone(), student.getPhone()));
+        a.setApplicantSkills(pick(r.applicantSkills(), student.getSkills()));
         a.setResumeLink(r.resumeLink());
         a.setCoverLetter(r.coverLetter());
         a.setStatus("Applied");
