@@ -70,6 +70,14 @@ public class StudentController {
 
             Student saved = repo.save(s);
 
+            // keep the logged-in session copy up to date
+            current.setName(saved.getName());
+            current.setPhone(saved.getPhone());
+            current.setCollege(saved.getCollege());
+            current.setDegree(saved.getDegree());
+            current.setGraduationYear(saved.getGraduationYear());
+            current.setSkills(saved.getSkills());
+
             return ResponseEntity.ok(saved);
         }).orElse(ResponseEntity.notFound().build());
     }

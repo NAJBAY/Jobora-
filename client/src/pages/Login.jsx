@@ -13,7 +13,7 @@ export default function Login() {
   async function submit(e) {
     e.preventDefault(); setBusy(true); setErr('');
     try { mode === 'login' ? await login(f.email, f.password) : await register(f); nav(loc.state?.from || '/dashboard'); }
-    catch (x) { setErr(x instanceof TypeError ? 'Cannot reach the server. Start it, or use the demo login.' : x.message); }
+    catch (x) { setErr(x instanceof TypeError ? 'Cannot reach the server. Please start it and try again.' : x.message); }
     finally { setBusy(false); }
   }
   return (<div className="auth"><div className="card">

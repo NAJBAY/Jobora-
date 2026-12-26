@@ -51,6 +51,11 @@ INSERT INTO jobs (company_name, job_title, location, job_type, experience, skill
 ('Marvel Softwares', 'Software Developer', 'Bangalore', 'Internship', '0 years', 'Java, SQL, Problem Solving',
  'Great starting point for students strong in DSA and core Java.', '2026-09-16');
 
+-- Demo recruiter (password is hashed on first login)
+INSERT INTO students (name, email, password, role) VALUES
+('Demo Recruiter', 'recruiter@example.com', 'recruiter123', 'RECRUITER');
+UPDATE jobs SET recruiter_id = (SELECT id FROM students WHERE email = 'recruiter@example.com');
+
 -- ----------------------------
 -- APPLICATIONS
 -- (linking student_id = 1 to a few jobs above)

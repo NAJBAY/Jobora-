@@ -38,8 +38,7 @@ CREATE TABLE jobs (
     skills VARCHAR(255),
     description TEXT,
     posted_date DATE,
-    recruiter_id INT NULL,
-    CONSTRAINT fk_jobs_recruiter FOREIGN KEY (recruiter_id) REFERENCES students(id) ON DELETE SET NULL
+    recruiter_id INT NULL
 );
 
 -- ----------------------------
